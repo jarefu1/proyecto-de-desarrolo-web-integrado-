@@ -1,10 +1,18 @@
 package com.mhmstore.api.security;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.mhmstore.api.dto.ApiErrorResponse;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
 import java.util.List;
+import java.util.Map;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -42,7 +50,8 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http, JwtAuthenticationFilter jwtFilter)
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, JwtAuthenticationFilter jwtFilter,
+                                                   ObjectMapper objectMapper)
             throws Exception {
         http.cors(Customizer.withDefaults())
             .csrf(csrf -> csrf.disable())
@@ -50,10 +59,14 @@ public class SecurityConfig {
             .httpBasic(basic -> basic.disable())
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .exceptionHandling(ex -> ex
-                .authenticationEntryPoint((request, response, error) ->
-                    response.sendError(HttpServletResponse.SC_UNAUTHORIZED))
+                .authenticationEntryPoint((request, response, error) -> {
+                    response.setHeader(HttpHeaders.WWW_AUTHENTICATE, "Bearer");
+                    escribirError(request, response, objectMapper, HttpStatus.UNAUTHORIZED,
+                            "Inicia sesión para acceder a este recurso o renueva tu sesión.");
+                })
                 .accessDeniedHandler((request, response, error) ->
-                    response.sendError(HttpServletResponse.SC_FORBIDDEN)))
+                    escribirError(request, response, objectMapper, HttpStatus.FORBIDDEN,
+                            "No tienes permisos para acceder a este recurso.")))
             .authorizeHttpRequests(auth -> auth
                 // Peticiones preflight OPTIONS requeridas por navegadores para Angular
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
@@ -113,5 +126,14 @@ public class SecurityConfig {
                 .anyRequest().authenticated())
             .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();
+    }
+
+    private void escribirError(HttpServletRequest request, HttpServletResponse response,
+                               ObjectMapper objectMapper, HttpStatus status, String mensaje) throws IOException {
+        // Escribir directamente evita que el contenedor vuelva a pasar por seguridad al despachar /error.
+        response.setStatus(status.value());
+        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        objectMapper.writeValue(response.getOutputStream(),
+                ApiErrorResponse.of(status, mensaje, request.getRequestURI(), Map.of()));
     }
 }
