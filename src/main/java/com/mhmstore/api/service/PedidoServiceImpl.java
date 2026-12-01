@@ -135,8 +135,14 @@ public class PedidoServiceImpl implements PedidoService {
 
     @Override
     public PedidoResponse pagarSimulado(Long id, String emailUsuario, String metodo) {
-        if (metodo == null || !java.util.Set.of("TARJETA", "TRANSFERENCIA", "BILLETERA").contains(metodo)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Método de pago simulado inválido");
+        if (metodo == null || metodo.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El método de pago es obligatorio");
+        }
+        if (!java.util.Set.of("TARJETA", "TRANSFERENCIA", "BILLETERA").contains(metodo)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Método de pago simulado inválido. Valores permitidos: TARJETA, TRANSFERENCIA o BILLETERA"
+            );
         }
         Pedido pedido = buscarPedidoParaActualizar(id);
         if (!pedido.getCarrito().getUsuario().getEmail().equalsIgnoreCase(emailUsuario)) {
