@@ -93,8 +93,17 @@ public class ReporteVentasServiceImpl implements ReporteVentasService {
 
     @Override
     public ReporteVentasResponse generarMensual(Integer mes, Integer anio) {
-        if (mes == null || mes < 1 || mes > 12 || anio == null || anio < 2000) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mes o año inválido para el reporte mensual");
+        if (mes == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El mes es obligatorio");
+        }
+        if (mes < 1 || mes > 12) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El mes debe estar entre 1 y 12");
+        }
+        if (anio == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El año es obligatorio");
+        }
+        if (anio < 2000) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El año debe ser igual o mayor a 2000");
         }
         YearMonth yearMonth = YearMonth.of(anio, mes);
         LocalDateTime inicio = yearMonth.atDay(1).atStartOfDay();
