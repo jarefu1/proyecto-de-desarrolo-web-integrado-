@@ -13,11 +13,13 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -73,16 +75,44 @@ public class GlobalExceptionHandler {
         );
     }
 
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity<ApiErrorResponse> missingParameter(
+            MissingServletRequestParameterException ex,
+            HttpServletRequest req) {
+
+        String parametro = ex.getParameterName();
+        return build(
+                HttpStatus.BAD_REQUEST,
+                "Falta el parámetro obligatorio: " + parametro,
+                req,
+                Map.of(parametro, "El parámetro '" + parametro + "' es obligatorio")
+        );
+    }
+
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<ApiErrorResponse> badType(
             MethodArgumentTypeMismatchException ex,
             HttpServletRequest req) {
 
+        String nombre = ex.getName();
+        Class<?> tipoEsperado = ex.getRequiredType();
+        String detalle;
+
+        if (tipoEsperado != null && LocalDateTime.class.isAssignableFrom(tipoEsperado)) {
+            detalle = "El parámetro '" + nombre + "' debe tener formato ISO yyyy-MM-ddTHH:mm:ss";
+        } else if (tipoEsperado != null && esTipoNumerico(tipoEsperado)) {
+            detalle = "El parámetro '" + nombre + "' debe ser un número válido";
+        } else if (tipoEsperado != null && tipoEsperado.isEnum()) {
+            detalle = "El parámetro '" + nombre + "' no tiene un valor permitido";
+        } else {
+            detalle = "El valor enviado para '" + nombre + "' no tiene un formato válido";
+        }
+
         return build(
                 HttpStatus.BAD_REQUEST,
-                "Parámetro inválido: " + ex.getName(),
+                "Parámetro inválido: " + nombre,
                 req,
-                Map.of()
+                Map.of(nombre, detalle)
         );
     }
 
@@ -104,12 +134,37 @@ public class GlobalExceptionHandler {
             ConstraintViolationException ex,
             HttpServletRequest req) {
 
+        Map<String, String> errors = new LinkedHashMap<>();
+        if (ex.getConstraintViolations() != null) {
+            ex.getConstraintViolations().forEach(violacion -> {
+                String ruta = violacion.getPropertyPath() != null
+                        ? violacion.getPropertyPath().toString()
+                        : "";
+                int ultimoPunto = ruta.lastIndexOf('.');
+                String campo = ultimoPunto >= 0 ? ruta.substring(ultimoPunto + 1) : ruta;
+                if (campo.isBlank()) {
+                    campo = "valor";
+                }
+                errors.putIfAbsent(campo, violacion.getMessage());
+            });
+        }
+
         return build(
                 HttpStatus.BAD_REQUEST,
                 "Los datos enviados no cumplen las restricciones",
                 req,
-                Map.of()
+                errors
         );
+    }
+
+    private boolean esTipoNumerico(Class<?> tipo) {
+        return Number.class.isAssignableFrom(tipo)
+                || tipo == int.class
+                || tipo == long.class
+                || tipo == double.class
+                || tipo == float.class
+                || tipo == short.class
+                || tipo == byte.class;
     }
 
     @ExceptionHandler(ResponseStatusException.class)
