@@ -32,6 +32,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ValidacionHttpIntegrationTest {
 
     private static final String RUTA_LOGIN = "/api/v1/auth/login";
+    private static final String RUTA_REPORTE_RANGO = "/api/v1/reportes/generar";
+    private static final String RUTA_REPORTE_MENSUAL = "/api/v1/reportes/mensual";
 
     @Autowired
     private TestRestTemplate http;
@@ -159,6 +161,155 @@ class ValidacionHttpIntegrationTest {
         assertThat(respuestaExitosa.getBody().estado()).isEqualTo(EstadoPedido.COMPLETADO);
         assertThat(respuestaExitosa.getBody().metodoPago()).isEqualTo("TARJETA");
         assertThat(respuestaExitosa.getBody().fechaPago()).isNotNull();
+    }
+
+    @Test
+    void generarReportePorRangoSinParametrosObligatoriosDevuelve400() {
+        String tokenAdmin = iniciarSesionAdmin();
+
+        var sinFechaInicio = http.exchange(
+                RUTA_REPORTE_RANGO + "?fechaFin=2026-12-31T23:59:59",
+                HttpMethod.POST,
+                conToken(tokenAdmin),
+                ApiErrorResponse.class
+        );
+        assertThat(sinFechaInicio.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(sinFechaInicio.getBody()).isNotNull();
+        assertThat(sinFechaInicio.getBody().status()).isEqualTo(400);
+        assertThat(sinFechaInicio.getBody().path()).isEqualTo(RUTA_REPORTE_RANGO);
+        assertThat(sinFechaInicio.getBody().message()).isEqualTo("Falta el parámetro obligatorio: fechaInicio");
+        assertThat(sinFechaInicio.getBody().fieldErrors())
+                .containsEntry("fechaInicio", "El parámetro 'fechaInicio' es obligatorio");
+
+        var sinFechaFin = http.exchange(
+                RUTA_REPORTE_RANGO + "?fechaInicio=2026-12-01T00:00:00",
+                HttpMethod.POST,
+                conToken(tokenAdmin),
+                ApiErrorResponse.class
+        );
+        assertThat(sinFechaFin.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(sinFechaFin.getBody()).isNotNull();
+        assertThat(sinFechaFin.getBody().status()).isEqualTo(400);
+        assertThat(sinFechaFin.getBody().path()).isEqualTo(RUTA_REPORTE_RANGO);
+        assertThat(sinFechaFin.getBody().message()).isEqualTo("Falta el parámetro obligatorio: fechaFin");
+        assertThat(sinFechaFin.getBody().fieldErrors())
+                .containsEntry("fechaFin", "El parámetro 'fechaFin' es obligatorio");
+    }
+
+    @Test
+    void generarReportePorRangoConFechaEnFormatoInvalidoDevuelve400() {
+        String tokenAdmin = iniciarSesionAdmin();
+
+        var respuesta = http.exchange(
+                RUTA_REPORTE_RANGO + "?fechaInicio=no-es-fecha&fechaFin=2026-12-31T23:59:59",
+                HttpMethod.POST,
+                conToken(tokenAdmin),
+                ApiErrorResponse.class
+        );
+
+        assertThat(respuesta.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(respuesta.getBody()).isNotNull();
+        assertThat(respuesta.getBody().status()).isEqualTo(400);
+        assertThat(respuesta.getBody().path()).isEqualTo(RUTA_REPORTE_RANGO);
+        assertThat(respuesta.getBody().message()).isEqualTo("Parámetro inválido: fechaInicio");
+        assertThat(respuesta.getBody().fieldErrors()).containsKey("fechaInicio");
+        assertThat(respuesta.getBody().fieldErrors().get("fechaInicio"))
+                .contains("yyyy-MM-ddTHH:mm:ss");
+    }
+
+    @Test
+    void generarReportePorRangoConFechaFinAnteriorAFechaInicioDevuelve400() {
+        String tokenAdmin = iniciarSesionAdmin();
+
+        var respuesta = http.exchange(
+                RUTA_REPORTE_RANGO + "?fechaInicio=2026-12-20T10:00:00&fechaFin=2026-12-05T10:00:00",
+                HttpMethod.POST,
+                conToken(tokenAdmin),
+                ApiErrorResponse.class
+        );
+
+        assertThat(respuesta.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(respuesta.getBody()).isNotNull();
+        assertThat(respuesta.getBody().status()).isEqualTo(400);
+        assertThat(respuesta.getBody().path()).isEqualTo(RUTA_REPORTE_RANGO);
+        assertThat(respuesta.getBody().message())
+                .isEqualTo("La fecha fin no puede ser anterior a la fecha inicio");
+    }
+
+    @Test
+    void generarReporteMensualSinMesOSinAnioDevuelve400ConErroresPorCampo() {
+        String tokenAdmin = iniciarSesionAdmin();
+
+        var sinMes = http.exchange(
+                RUTA_REPORTE_MENSUAL + "?anio=2026",
+                HttpMethod.POST,
+                conToken(tokenAdmin),
+                ApiErrorResponse.class
+        );
+        assertThat(sinMes.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(sinMes.getBody()).isNotNull();
+        assertThat(sinMes.getBody().status()).isEqualTo(400);
+        assertThat(sinMes.getBody().path()).isEqualTo(RUTA_REPORTE_MENSUAL);
+        assertThat(sinMes.getBody().message()).isEqualTo("Falta el parámetro obligatorio: mes");
+        assertThat(sinMes.getBody().fieldErrors())
+                .containsEntry("mes", "El parámetro 'mes' es obligatorio");
+
+        var sinAnio = http.exchange(
+                RUTA_REPORTE_MENSUAL + "?mes=12",
+                HttpMethod.POST,
+                conToken(tokenAdmin),
+                ApiErrorResponse.class
+        );
+        assertThat(sinAnio.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(sinAnio.getBody()).isNotNull();
+        assertThat(sinAnio.getBody().status()).isEqualTo(400);
+        assertThat(sinAnio.getBody().path()).isEqualTo(RUTA_REPORTE_MENSUAL);
+        assertThat(sinAnio.getBody().message()).isEqualTo("Falta el parámetro obligatorio: anio");
+        assertThat(sinAnio.getBody().fieldErrors())
+                .containsEntry("anio", "El parámetro 'anio' es obligatorio");
+    }
+
+    @Test
+    void generarReporteMensualConValoresFueraDeRangoOTipoInvalidoDevuelve400() {
+        String tokenAdmin = iniciarSesionAdmin();
+
+        var mesFueraDeRango = http.exchange(
+                RUTA_REPORTE_MENSUAL + "?mes=13&anio=2026",
+                HttpMethod.POST,
+                conToken(tokenAdmin),
+                ApiErrorResponse.class
+        );
+        assertThat(mesFueraDeRango.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(mesFueraDeRango.getBody()).isNotNull();
+        assertThat(mesFueraDeRango.getBody().status()).isEqualTo(400);
+        assertThat(mesFueraDeRango.getBody().path()).isEqualTo(RUTA_REPORTE_MENSUAL);
+        assertThat(mesFueraDeRango.getBody().message()).isEqualTo("El mes debe estar entre 1 y 12");
+
+        var anioMenorAlMinimo = http.exchange(
+                RUTA_REPORTE_MENSUAL + "?mes=12&anio=1999",
+                HttpMethod.POST,
+                conToken(tokenAdmin),
+                ApiErrorResponse.class
+        );
+        assertThat(anioMenorAlMinimo.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(anioMenorAlMinimo.getBody()).isNotNull();
+        assertThat(anioMenorAlMinimo.getBody().status()).isEqualTo(400);
+        assertThat(anioMenorAlMinimo.getBody().path()).isEqualTo(RUTA_REPORTE_MENSUAL);
+        assertThat(anioMenorAlMinimo.getBody().message()).isEqualTo("El año debe ser igual o mayor a 2000");
+
+        var mesNoNumerico = http.exchange(
+                RUTA_REPORTE_MENSUAL + "?mes=abc&anio=2026",
+                HttpMethod.POST,
+                conToken(tokenAdmin),
+                ApiErrorResponse.class
+        );
+        assertThat(mesNoNumerico.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(mesNoNumerico.getBody()).isNotNull();
+        assertThat(mesNoNumerico.getBody().status()).isEqualTo(400);
+        assertThat(mesNoNumerico.getBody().path()).isEqualTo(RUTA_REPORTE_MENSUAL);
+        assertThat(mesNoNumerico.getBody().message()).isEqualTo("Parámetro inválido: mes");
+        assertThat(mesNoNumerico.getBody().fieldErrors())
+                .containsEntry("mes", "El parámetro 'mes' debe ser un número válido");
     }
 
     private String iniciarSesionAdmin() {
