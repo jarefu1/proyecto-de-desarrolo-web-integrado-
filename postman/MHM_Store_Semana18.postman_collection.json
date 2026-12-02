@@ -31,9 +31,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/productos"
-            }
+            "url": "{{baseUrl}}/api/v1/productos"
           },
           "event": [
             {
@@ -67,9 +65,7 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/auth/login"
-            },
+            "url": "{{baseUrl}}/api/v1/auth/login",
             "body": {
               "mode": "raw",
               "raw": "{\"email\":\"{{adminEmail}}\",\"contrasena\":\"{{adminPassword}}\"}"
@@ -102,9 +98,7 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/categorias"
-            },
+            "url": "{{baseUrl}}/api/v1/categorias",
             "body": {
               "mode": "raw",
               "raw": "{\"nombre\":\"Semana18 {{runId}}\",\"descripcion\":\"Prueba automatizada\"}"
@@ -137,9 +131,7 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/almacenes"
-            },
+            "url": "{{baseUrl}}/api/v1/almacenes",
             "body": {
               "mode": "raw",
               "raw": "{\"nombre\":\"Almacén Semana18 {{runId}}\",\"ubicacion\":\"Pruebas\",\"descripcion\":\"Prueba automatizada\"}"
@@ -172,9 +164,7 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/productos"
-            },
+            "url": "{{baseUrl}}/api/v1/productos",
             "body": {
               "mode": "raw",
               "raw": "{\"codigo\":\"{{sku}}\",\"modelo\":\"Mochila Semana18\",\"color\":\"Azul\",\"descripcion\":\"Prueba automatizada\",\"categoriaId\":{{categoriaId}},\"almacenId\":{{almacenId}},\"precio\":49.9,\"cantidad\":5,\"stockMinimo\":1,\"activo\":true}"
@@ -203,9 +193,7 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/auth/registro"
-            },
+            "url": "{{baseUrl}}/api/v1/auth/registro",
             "body": {
               "mode": "raw",
               "raw": "{\"nombre\":\"Cliente Semana 18\",\"email\":\"{{clienteEmail}}\",\"contrasena\":\"{{clientePassword}}\",\"rol\":\"ADMIN\"}"
@@ -234,9 +222,7 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/auth/login"
-            },
+            "url": "{{baseUrl}}/api/v1/auth/login",
             "body": {
               "mode": "raw",
               "raw": "{\"email\":\"{{clienteEmail}}\",\"contrasena\":\"{{clientePassword}}\"}"
@@ -270,9 +256,7 @@
                 "value": "Bearer {{clienteToken}}"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/carritos/mi-carrito"
-            }
+            "url": "{{baseUrl}}/api/v1/carritos/mi-carrito"
           },
           "event": [
             {
@@ -301,9 +285,7 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/carritos/{{carritoId}}/items"
-            },
+            "url": "{{baseUrl}}/api/v1/carritos/{{carritoId}}/items",
             "body": {
               "mode": "raw",
               "raw": "{\"productoId\":{{productoId}},\"cantidad\":2}"
@@ -332,9 +314,7 @@
                 "value": "Bearer {{clienteToken}}"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/carritos/{{carritoId}}/enviar-a-caja"
-            }
+            "url": "{{baseUrl}}/api/v1/carritos/{{carritoId}}/enviar-a-caja"
           },
           "event": [
             {
@@ -363,9 +343,7 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/pedidos"
-            },
+            "url": "{{baseUrl}}/api/v1/pedidos",
             "body": {
               "mode": "raw",
               "raw": "{\"carritoId\":{{carritoId}}}"
@@ -389,9 +367,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/productos/{{productoId}}"
-            }
+            "url": "{{baseUrl}}/api/v1/productos/{{productoId}}"
           },
           "event": [
             {
@@ -425,9 +401,7 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/pedidos/{{pedidoId}}/pago-simulado"
-            },
+            "url": "{{baseUrl}}/api/v1/pedidos/{{pedidoId}}/pago-simulado",
             "body": {
               "mode": "raw",
               "raw": "{\"metodo\":\"TARJETA\"}"
@@ -456,9 +430,7 @@
                 "value": "Bearer {{clienteToken}}"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/pedidos"
-            }
+            "url": "{{baseUrl}}/api/v1/pedidos"
           },
           "event": [
             {
@@ -478,9 +450,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/productos/{{productoId}}"
-            }
+            "url": "{{baseUrl}}/api/v1/productos/{{productoId}}"
           },
           "event": [
             {
@@ -510,9 +480,7 @@
                 "value": "Bearer {{clienteToken}}"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/reportes"
-            }
+            "url": "{{baseUrl}}/api/v1/reportes"
           },
           "event": [
             {
@@ -536,9 +504,7 @@
                 "value": "Bearer {{adminToken}}"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/reportes/generar?fechaInicio={{fechaInicio}}&fechaFin={{fechaFin}}"
-            }
+            "url": "{{baseUrl}}/api/v1/reportes/generar?fechaInicio={{fechaInicio}}&fechaFin={{fechaFin}}"
           },
           "event": [
             {
@@ -572,9 +538,7 @@
                 "value": "Bearer {{adminToken}}"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/reportes"
-            }
+            "url": "{{baseUrl}}/api/v1/reportes"
           },
           "event": [
             {
@@ -599,9 +563,7 @@
                 "value": "Bearer {{adminToken}}"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/reportes/{{reporteId}}"
-            }
+            "url": "{{baseUrl}}/api/v1/reportes/{{reporteId}}"
           },
           "event": [
             {
@@ -631,9 +593,7 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/auth/registro"
-            },
+            "url": "{{baseUrl}}/api/v1/auth/registro",
             "body": {
               "mode": "raw",
               "raw": "{\"nombre\":\"Duplicado\",\"email\":\"{{clienteEmail}}\",\"contrasena\":\"{{clientePassword}}\"}"
@@ -661,9 +621,7 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/auth/login"
-            },
+            "url": "{{baseUrl}}/api/v1/auth/login",
             "body": {
               "mode": "raw",
               "raw": "{\"email\":\"{{clienteEmail}}\",\"contrasena\":\"ClaveIncorrecta123\"}"
@@ -686,9 +644,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/reportes"
-            }
+            "url": "{{baseUrl}}/api/v1/reportes"
           },
           "event": [
             {
@@ -716,9 +672,7 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/carritos/{{carritoId}}/items"
-            },
+            "url": "{{baseUrl}}/api/v1/carritos/{{carritoId}}/items",
             "body": {
               "mode": "raw",
               "raw": "{\"productoId\":{{productoId}},\"cantidad\":0}"
@@ -750,9 +704,7 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/pedidos"
-            },
+            "url": "{{baseUrl}}/api/v1/pedidos",
             "body": {
               "mode": "raw",
               "raw": "{\"carritoId\":{{carritoId}}}"
@@ -784,9 +736,7 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/pedidos/{{pedidoId}}/pago-simulado"
-            },
+            "url": "{{baseUrl}}/api/v1/pedidos/{{pedidoId}}/pago-simulado",
             "body": {
               "mode": "raw",
               "raw": "{\"metodo\":\"EFECTIVO\"}"
@@ -818,9 +768,7 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/pedidos/{{pedidoId}}/pago-simulado"
-            },
+            "url": "{{baseUrl}}/api/v1/pedidos/{{pedidoId}}/pago-simulado",
             "body": {
               "mode": "raw",
               "raw": "{\"metodo\":\"TRANSFERENCIA\"}"
@@ -843,9 +791,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/productos/999999999"
-            }
+            "url": "{{baseUrl}}/api/v1/productos/999999999"
           },
           "event": [
             {
