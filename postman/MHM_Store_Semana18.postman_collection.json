@@ -1,0 +1,811 @@
+{
+  "info": {
+    "name": "MHM Store - Semana 18 - Registro, compra, stock y reportes",
+    "description": "Ejecutar toda la colección en orden. Crea datos únicos en BD de pruebas. adminEmail y adminPassword se pasan por entorno.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "adminEmail",
+      "value": ""
+    },
+    {
+      "key": "adminPassword",
+      "value": ""
+    },
+    {
+      "key": "clientePassword",
+      "value": "ClaveSemana18_123"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Preparación y autenticación",
+      "item": [
+        {
+          "name": "Preparar IDs únicos y verificar API",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/productos"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {\npm.test(\"catálogo JSON\",()=>pm.expect(pm.response.json()).to.be.an(\"array\"));\n}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);pm.collectionVariables.set(\"runId\",id);pm.collectionVariables.set(\"clienteEmail\",\"semana18.\"+id+\"@example.test\");pm.collectionVariables.set(\"sku\",\"S18\"+id.slice(-9));[\"adminToken\",\"clienteToken\",\"categoriaId\",\"almacenId\",\"productoId\",\"carritoId\",\"pedidoId\",\"reporteId\"].forEach(k=>pm.collectionVariables.unset(k));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login administrador",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{adminEmail}}\",\"contrasena\":\"{{adminPassword}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {\nconst d=pm.response.json();pm.test(\"administrador autenticado\",()=>{pm.expect(d.rol).to.eql(\"ADMIN\");pm.expect(d.token).to.be.a(\"string\").and.not.empty});pm.collectionVariables.set(\"adminToken\",d.token);\n}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Crear categoría de prueba",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/categorias",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nombre\":\"Semana18 {{runId}}\",\"descripcion\":\"Prueba automatizada\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {\nconst d=pm.response.json();pm.test(\"categoría creada\",()=>pm.expect(d.id).to.be.a(\"number\"));pm.collectionVariables.set(\"categoriaId\",d.id);\n}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Crear almacén de prueba",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/almacenes",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nombre\":\"Almacén Semana18 {{runId}}\",\"ubicacion\":\"Pruebas\",\"descripcion\":\"Prueba automatizada\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {\nconst d=pm.response.json();pm.test(\"almacén creado\",()=>pm.expect(d.id).to.be.a(\"number\"));pm.collectionVariables.set(\"almacenId\",d.id);\n}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Crear producto con cinco unidades",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/productos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"codigo\":\"{{sku}}\",\"modelo\":\"Mochila Semana18\",\"color\":\"Azul\",\"descripcion\":\"Prueba automatizada\",\"categoriaId\":{{categoriaId}},\"almacenId\":{{almacenId}},\"precio\":49.9,\"cantidad\":5,\"stockMinimo\":1,\"activo\":true}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {\nconst d=pm.response.json();pm.test(\"producto y stock inicial\",()=>{pm.expect(d.id).to.be.a(\"number\");pm.expect(d.cantidad).to.eql(5)});pm.collectionVariables.set(\"productoId\",d.id);\n}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Registro público de cliente",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/registro",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nombre\":\"Cliente Semana 18\",\"email\":\"{{clienteEmail}}\",\"contrasena\":\"{{clientePassword}}\",\"rol\":\"ADMIN\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {\nconst d=pm.response.json();pm.test(\"cliente con pedidos y sin reportes\",()=>{pm.expect(d.rol).to.eql(\"CLIENTE\");pm.expect(d.permisos).to.include(\"GESTIONAR_PEDIDOS\");pm.expect(d.permisos).not.to.include(\"VER_REPORTES\");pm.expect(d.token).to.be.a(\"string\").and.not.empty});pm.collectionVariables.set(\"clienteToken\",d.token);\n}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login del cliente",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{clienteEmail}}\",\"contrasena\":\"{{clientePassword}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {\nconst d=pm.response.json();pm.test(\"cliente con pedidos y sin reportes\",()=>{pm.expect(d.rol).to.eql(\"CLIENTE\");pm.expect(d.permisos).to.include(\"GESTIONAR_PEDIDOS\");pm.expect(d.permisos).not.to.include(\"VER_REPORTES\");pm.expect(d.token).to.be.a(\"string\").and.not.empty});pm.collectionVariables.set(\"clienteToken\",d.token);\n}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 Compra y descuento de stock",
+      "item": [
+        {
+          "name": "Obtener carrito propio",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{clienteToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/carritos/mi-carrito"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {\nconst d=pm.response.json();pm.test(\"carrito activo del cliente\",()=>{pm.expect(d.usuarioEmail).to.eql(pm.collectionVariables.get(\"clienteEmail\"));pm.expect(d.estado).to.eql(\"ACTIVO\")});pm.collectionVariables.set(\"carritoId\",d.id);\n}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Agregar dos unidades",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{clienteToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/carritos/{{carritoId}}/items",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"productoId\":{{productoId}},\"cantidad\":2}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {\nconst d=pm.response.json();pm.test(\"dos unidades en el carrito\",()=>{const i=d.items.find(x=>x.productoId==pm.collectionVariables.get(\"productoId\"));pm.expect(i).to.exist;pm.expect(i.cantidad).to.eql(2)});\n}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Enviar a caja",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{clienteToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/carritos/{{carritoId}}/enviar-a-caja"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {\npm.test(\"carrito enviado\",()=>pm.expect(pm.response.json().estado).to.eql(\"ENVIADO_A_CAJA\"));\n}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Crear pedido",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{clienteToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/pedidos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"carritoId\":{{carritoId}}}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {\nconst d=pm.response.json();pm.test(\"pedido pendiente\",()=>{pm.expect(d.estado).to.eql(\"PENDIENTE\");pm.expect(d.usuarioEmail).to.eql(pm.collectionVariables.get(\"clienteEmail\"));pm.expect(d.items[0].cantidad).to.eql(2)});pm.collectionVariables.set(\"pedidoId\",d.id);\n}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verificar descuento 5 - 2 = 3",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/productos/{{productoId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {\npm.test(\"stock descontado\",()=>pm.expect(pm.response.json().cantidad).to.eql(3));\n}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 Pago simulado e historial",
+      "item": [
+        {
+          "name": "Pagar con tarjeta",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{clienteToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/pedidos/{{pedidoId}}/pago-simulado",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"metodo\":\"TARJETA\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {\nconst d=pm.response.json();pm.test(\"pago completado\",()=>{pm.expect(d.estado).to.eql(\"COMPLETADO\");pm.expect(d.metodoPago).to.eql(\"TARJETA\");pm.expect(d.fechaPago).to.be.a(\"string\")});\n}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mis pedidos contiene la compra",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{clienteToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/pedidos"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {\npm.test(\"pedido propio visible\",()=>pm.expect(pm.response.json().some(p=>p.id==pm.collectionVariables.get(\"pedidoId\")&&p.estado===\"COMPLETADO\")).to.eql(true));\n}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Stock permanece en tres después del pago",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/productos/{{productoId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {\npm.test(\"sin doble descuento\",()=>pm.expect(pm.response.json().cantidad).to.eql(3));\n}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 Reporte de ventas",
+      "item": [
+        {
+          "name": "Cliente sin VER_REPORTES recibe 403",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{clienteToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/reportes"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Generar reporte como administrador",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/reportes/generar?fechaInicio={{fechaInicio}}&fechaFin={{fechaFin}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {\nconst r=pm.response.json();pm.test(\"reporte incluye compra pagada\",()=>{const x=r.detalles.find(i=>i.productoId==pm.collectionVariables.get(\"productoId\"));pm.expect(x).to.exist;pm.expect(x.cantidadVendida).to.be.at.least(2);pm.expect(Number(r.totalIngresos)).to.be.above(0)});pm.collectionVariables.set(\"reporteId\",r.id);\n}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const y=new Date().getFullYear();pm.collectionVariables.set(\"fechaInicio\",(y-1)+\"-01-01T00:00:00\");pm.collectionVariables.set(\"fechaFin\",(y+1)+\"-12-31T23:59:59\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar reportes contiene el generado",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/reportes"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {\npm.test(\"reporte guardado\",()=>pm.expect(pm.response.json().some(r=>r.id==pm.collectionVariables.get(\"reporteId\"))).to.eql(true));\n}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar detalle del reporte",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/reportes/{{reporteId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {\npm.test(\"detalle del producto comprado\",()=>pm.expect(pm.response.json().detalles.some(i=>i.productoId==pm.collectionVariables.get(\"productoId\"))).to.eql(true));\n}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05 Errores esperados",
+      "item": [
+        {
+          "name": "Registro duplicado 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/registro",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nombre\":\"Duplicado\",\"email\":\"{{clienteEmail}}\",\"contrasena\":\"{{clientePassword}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login incorrecto 401",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{clienteEmail}}\",\"contrasena\":\"ClaveIncorrecta123\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reporte sin token 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/reportes"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cantidad inválida 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{clienteToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/carritos/{{carritoId}}/items",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"productoId\":{{productoId}},\"cantidad\":0}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pedido duplicado 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{clienteToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/pedidos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"carritoId\":{{carritoId}}}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Método inválido 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{clienteToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/pedidos/{{pedidoId}}/pago-simulado",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"metodo\":\"EFECTIVO\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cambiar método pagado 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{clienteToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/pedidos/{{pedidoId}}/pago-simulado",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"metodo\":\"TRANSFERENCIA\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Producto inexistente 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/productos/999999999"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

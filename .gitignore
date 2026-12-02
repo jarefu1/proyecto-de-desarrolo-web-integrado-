@@ -34,3 +34,6 @@ build/
 
 # Product image files
 uploads/
+
+# Resultados locales de Postman (la evidencia CI se guarda como artifact)
+/evidencia/
