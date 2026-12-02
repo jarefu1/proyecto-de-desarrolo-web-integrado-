@@ -15,11 +15,13 @@ export class AuthService {
   private readonly _email = signal<string | null>(this.obtenerStorage('mhm_email'));
   private readonly _rol = signal<Rol | null>(this.obtenerStorage('mhm_rol') as Rol | null);
   private readonly _permisos = signal<Permiso[]>(this.obtenerPermisosStorage());
+  private readonly _avisoAcceso = signal('');
 
   readonly token = this._token.asReadonly();
   readonly email = this._email.asReadonly();
   readonly rol = this._rol.asReadonly();
   readonly permisos = this._permisos.asReadonly();
+  readonly avisoAcceso = this._avisoAcceso.asReadonly();
 
   readonly estaAutenticado = computed(() => !!this._token());
   readonly esAdmin = computed(() => this._rol() === 'ADMIN');
@@ -37,6 +39,7 @@ export class AuthService {
   }
 
   private guardarSesion(res: AuthResponse): void {
+    this.limpiarAvisoAcceso();
     this._token.set(res.token);
     this._email.set(res.email);
     this._rol.set(res.rol);
@@ -48,7 +51,8 @@ export class AuthService {
     localStorage.setItem('mhm_permisos', JSON.stringify(res.permisos || []));
   }
 
-  cerrarSesion(): void {
+  cerrarSesion(motivo = ''): void {
+    this.limpiarAvisoAcceso();
     this._token.set(null);
     this._email.set(null);
     this._rol.set(null);
@@ -59,7 +63,16 @@ export class AuthService {
     localStorage.removeItem('mhm_rol');
     localStorage.removeItem('mhm_permisos');
 
+    if (motivo) this.mostrarAvisoAcceso(motivo);
     this.router.navigate(['/login']);
+  }
+
+  mostrarAvisoAcceso(mensaje: string): void {
+    this._avisoAcceso.set(mensaje);
+  }
+
+  limpiarAvisoAcceso(): void {
+    this._avisoAcceso.set('');
   }
 
   tienePermiso(permiso: Permiso): boolean {

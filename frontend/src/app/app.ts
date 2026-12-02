@@ -50,6 +50,13 @@ import { ProductosService } from './services/productos.service';
         </div>
       </header>
 
+      @if (auth.avisoAcceso()) {
+        <div class="access-notice" role="alert">
+          <span>{{ auth.avisoAcceso() }}</span>
+          <button type="button" (click)="auth.limpiarAvisoAcceso()" aria-label="Cerrar aviso">×</button>
+        </div>
+      }
+
       <main class="main-content">
         <router-outlet></router-outlet>
       </main>
@@ -62,6 +69,8 @@ import { ProductosService } from './services/productos.service';
     </div>
   `,
   styles: [`
+    .access-notice { width:min(1240px,calc(100% - 48px)); margin:1rem auto 0; padding:.85rem 1rem; box-sizing:border-box; display:flex; justify-content:space-between; align-items:center; gap:1rem; border:1px solid #fcd34d; border-radius:10px; background:#fffbeb; color:#78350f; font-weight:600; }
+    .access-notice button { border:0; background:transparent; color:inherit; font-size:1.4rem; cursor:pointer; }
     .app-layout { min-height: 100vh; display: flex; flex-direction: column; background: #fff; color: #080808; }
     .announcement { position: relative; display:flex; justify-content:center; align-items:center; gap:.35rem; min-height:38px; padding:.45rem 2.5rem; background:#050505; color:#fff; font-size:.72rem; }
     .announcement a { color:#fff; text-underline-offset:3px; font-weight:600; }

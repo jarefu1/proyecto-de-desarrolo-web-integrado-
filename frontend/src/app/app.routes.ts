@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard, adminGuard, inventarioGuard } from './guards/auth.guard';
+import { authGuard, adminGuard, inventarioGuard, reportesGuard } from './guards/auth.guard';
 
 export const routes: Routes = [
   {
@@ -54,7 +54,7 @@ export const routes: Routes = [
   {
     path: 'reportes',
     title: 'Reportes de Ventas | MHM Store',
-    canActivate: [authGuard],
+    canActivate: [reportesGuard],
     loadComponent: () => import('./pages/reportes/reportes.page').then((m) => m.ReportesPage)
   },
   {
