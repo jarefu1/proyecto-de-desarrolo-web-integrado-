@@ -21,7 +21,7 @@ el servicio de la API para que despliegue desde `main` (directorio raíz `/`).
 5. En **Variables** del servicio de la API, definir `CORS_ALLOWED_ORIGINS` con el
    origen exacto del frontend (sin `/` al final). Si también se desea desarrollo local:
 
-   `CORS_ALLOWED_ORIGINS=https://DOMINIO-FRONTEND,http://localhost:4200,http://127.0.0.1:4200`
+   `CORS_ALLOWED_ORIGINS=https://marvelous-amazement-production-ea103716.up.railway.app,http://localhost:4200,http://127.0.0.1:4200`
 
    Aplicar y esperar el nuevo despliegue de la API. MySQL no necesita dominio público.
 
@@ -34,7 +34,8 @@ aplicación como `/inventario` a `index.html` para admitir recargas y enlaces di
 
 1. Abrir el dominio del frontend y recargar una ruta interna. Verificar que carga.
 2. Entrar con la cuenta administradora creada mediante las variables bootstrap
-   de la API. Comprobar inventario, categorías y almacenes.
+   de la API. En Inventario, crear primero una categoría y un almacén desde
+   sus secciones de gestión; ambos son obligatorios para registrar productos.
 3. Crear una mochila con foto. Verificar que se ve en catálogo y que el archivo
    aparece en **Imagenes → Files**. Reiniciar o redesplegar la API y recargar:
    la imagen principal y las fotos de galería deben continuar visibles.
