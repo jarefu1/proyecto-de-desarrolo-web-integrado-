@@ -82,7 +82,7 @@ export class AuthService {
 
   mensajeError(error: unknown): string {
     if (error instanceof HttpErrorResponse) {
-      if (error.status === 0) return 'Sin conexión al servidor Spring Boot en http://localhost:8080';
+      if (error.status === 0) return `Sin conexión con la API (${API_BASE}). Comprueba que esté disponible y que permita el origen de esta página.`;
       if (error.status === 401) return '401 Unauthorized: Credenciales incorrectas o sesión expirada.';
       if (error.status === 403) return '403 Forbidden: No tienes permisos suficientes para realizar esta acción.';
       if (error.status === 404) return '404 Not Found: El recurso solicitado no existe.';

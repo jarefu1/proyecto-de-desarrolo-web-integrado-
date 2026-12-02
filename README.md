@@ -1,4 +1,26 @@
-# MHM Store API — APF2 (Persistencia + Seguridad + Dominio Completo)
+# MHM Store: tienda de mochilas (Angular + Spring Boot + MySQL)
+
+## Despliegue final
+
+El sistema se despliega en Railway como cuatro componentes: frontend Angular
+servido por Nginx, API Spring Boot, MySQL privado y bucket privado `Imagenes`.
+La API pública está en
+https://proyecto-de-desarrolo-web-integrado-production.up.railway.app/ y su
+documentación en `/swagger-ui/index.html`. El dominio público de Angular se
+añadirá aquí después de crearlo.
+
+La guía de despliegue y comprobación del frontend está en
+[`doc/RAILWAY_FRONTEND_FINAL.md`](doc/RAILWAY_FRONTEND_FINAL.md); la de base de
+datos, API y bucket está en [`doc/RAILWAY_BACKEND.md`](doc/RAILWAY_BACKEND.md).
+Para ejecutar localmente, inicia MySQL y la API con las variables descritas más
+abajo; en otra terminal ejecuta `cd frontend`, `npm ci` y `npm start` y abre
+`http://localhost:4200`. En Railway, `MHM_API_BASE` apunta a la API pública y
+`CORS_ALLOWED_ORIGINS` incluye el origen HTTPS exacto de Angular.
+
+Las credenciales de demostración se configuran en Railway mediante
+`BOOTSTRAP_ADMIN_EMAIL` y `BOOTSTRAP_ADMIN_PASSWORD`, y no se publican en Git.
+La colección de Postman de Semana 18 se encuentra en
+[`postman/MHM_Store_Semana18.postman_collection.json`](postman/MHM_Store_Semana18.postman_collection.json).
 
 API REST desarrollada con **Spring Boot 3**, **Spring Data JPA / Hibernate**, **MySQL** y **Spring Security + JWT** para la gestión integral de inventario, carritos, pedidos, reportes de ventas y administración de usuarios con permisos granulares en **MHM Store**.
 
