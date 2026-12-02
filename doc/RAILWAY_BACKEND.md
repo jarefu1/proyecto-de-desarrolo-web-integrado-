@@ -39,8 +39,24 @@ contraseñas ni el secreto JWT. Después de desplegar Angular, definir en la API
 
 ## Imágenes de productos
 
-La API guarda las imágenes subidas en `uploads/productos` dentro del contenedor.
-Ese directorio no persiste tras un redespliegue. Antes de usar imágenes subidas
-en una demo persistente, adaptar el almacenamiento a un bucket de Railway (o
-adjuntar un volumen al servicio de la API en un plan que lo permita). La base
-MySQL debe conservar su propio volumen.
+Crear un bucket privado en el mismo proyecto de Railway y llamarlo `Imagenes`.
+Configurar las siguientes **referencias en el servicio de la API**:
+
+| Nombre | Valor en Railway |
+| --- | --- |
+| `IMAGE_BUCKET_NAME` | `${{Imagenes.BUCKET}}` |
+| `IMAGE_BUCKET_ENDPOINT` | `${{Imagenes.ENDPOINT}}` |
+| `IMAGE_BUCKET_REGION` | `${{Imagenes.REGION}}` |
+| `IMAGE_BUCKET_ACCESS_KEY` | `${{Imagenes.ACCESS_KEY_ID}}` |
+| `IMAGE_BUCKET_SECRET_KEY` | `${{Imagenes.SECRET_ACCESS_KEY}}` |
+
+Si el bucket tiene otro nombre, reemplazar `Imagenes` en las referencias. No
+copiar credenciales al repositorio ni compartirlas en capturas. Railway usa el
+bucket S3 privado para persistir los bytes y MySQL guarda los metadatos y los
+nombres. La API entrega las imágenes mediante los endpoints existentes.
+
+Comprobar subiendo una imagen de producto y otra de galería. Reiniciar o
+redesplegar la API y verificar que ambas siguen visibles. Los archivos que se
+hubieran subido antes de configurar el bucket quedaron en el contenedor viejo;
+habrá que volver a subirlos. Sin configuración de bucket, el almacenamiento
+local sigue funcionando para desarrollo, pero no persiste en Railway.

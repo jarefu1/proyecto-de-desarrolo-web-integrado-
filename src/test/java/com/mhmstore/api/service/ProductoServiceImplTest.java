@@ -35,6 +35,9 @@ class ProductoServiceImplTest {
     @Mock
     private AlmacenRepository almacenRepository;
 
+    @Mock
+    private ProductoImagenStorage almacenamientoImagenes;
+
     @InjectMocks
     private ProductoServiceImpl service;
 

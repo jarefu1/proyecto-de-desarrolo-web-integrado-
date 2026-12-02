@@ -20,10 +20,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.UUID;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.http.MediaType;
 import org.springframework.data.domain.Page;
@@ -38,18 +35,18 @@ public class ProductoServiceImpl implements ProductoService {
     private final ProductoRepository productoRepository;
     private final CategoriaRepository categoriaRepository;
     private final AlmacenRepository almacenRepository;
-    private final Path directorioImagenes;
+    private final ProductoImagenStorage almacenamientoImagenes;
 
     public ProductoServiceImpl(
             ProductoRepository productoRepository,
             CategoriaRepository categoriaRepository,
             AlmacenRepository almacenRepository,
-            @Value("${app.storage.product-images:uploads/productos}") String directorioImagenes) {
+            ProductoImagenStorage almacenamientoImagenes) {
 
         this.productoRepository = productoRepository;
         this.categoriaRepository = categoriaRepository;
         this.almacenRepository = almacenRepository;
-        this.directorioImagenes = Path.of(directorioImagenes == null ? "uploads/productos" : directorioImagenes).toAbsolutePath().normalize();
+        this.almacenamientoImagenes = almacenamientoImagenes;
     }
 
     @Override
@@ -243,8 +240,7 @@ public class ProductoServiceImpl implements ProductoService {
             Producto producto = buscar(id);
             String extension = tipo.equals("image/png") ? ".png" : tipo.equals("image/webp") ? ".webp" : ".jpg";
             String nombre = UUID.randomUUID() + extension;
-            Files.createDirectories(directorioImagenes);
-            Files.write(directorioImagenes.resolve(nombre), bytes);
+            almacenamientoImagenes.guardar(nombre, bytes, tipo);
             String imagenAnterior = producto.getImagenUrl();
             producto.setImagenUrl(nombre);
             producto.setImagenContentType(tipo);
@@ -264,9 +260,7 @@ public class ProductoServiceImpl implements ProductoService {
             throw new ProductoNotFoundException(id);
         }
         try {
-            Path archivo = directorioImagenes.resolve(Path.of(producto.getImagenUrl()).getFileName()).normalize();
-            if (!archivo.startsWith(directorioImagenes)) throw new IOException("Ruta de imagen inválida");
-            return new ImagenProducto(Files.readAllBytes(archivo), MediaType.parseMediaType(producto.getImagenContentType()));
+            return new ImagenProducto(almacenamientoImagenes.leer(producto.getImagenUrl()), MediaType.parseMediaType(producto.getImagenContentType()));
         } catch (IOException ex) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "La imagen no está disponible.");
         }
@@ -281,7 +275,7 @@ public class ProductoServiceImpl implements ProductoService {
 
     private void eliminarImagenTrasCommit(String nombre) {
         if (nombre == null) return;
-        Runnable eliminar = () -> { try { Files.deleteIfExists(directorioImagenes.resolve(Path.of(nombre).getFileName())); } catch (IOException ignored) { } };
+        Runnable eliminar = () -> { try { almacenamientoImagenes.eliminar(nombre); } catch (IOException ignored) { } };
         if (org.springframework.transaction.support.TransactionSynchronizationManager.isSynchronizationActive()) {
             org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(new org.springframework.transaction.support.TransactionSynchronization() {
                 @Override public void afterCommit() { eliminar.run(); }
