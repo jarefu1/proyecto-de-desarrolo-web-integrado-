@@ -5,12 +5,10 @@ import com.mhmstore.api.model.ProductoImagen;
 import com.mhmstore.api.repository.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.transaction.support.*;
-import java.nio.file.*;
 import java.io.*;
 import java.util.*;
 
@@ -20,9 +18,9 @@ public class ProductoPresentacionService {
  private final ProductoRepository productos;
  private final ProductoImagenRepository imagenes;
  private final ProductoServiceImpl servicio;
- private final Path directorio;
+ private final ProductoImagenStorage almacenamiento;
  public ProductoPresentacionService(ProductoRepository p, ProductoImagenRepository i, ProductoServiceImpl s,
-   @Value("${app.storage.product-images:uploads/productos}") String carpeta) {productos=p;imagenes=i;servicio=s;directorio=Path.of(carpeta).toAbsolutePath().normalize();}
+   ProductoImagenStorage almacenamiento) {productos=p;imagenes=i;servicio=s;this.almacenamiento=almacenamiento;}
  public record Foto(Long id, String url) {}
  public record Detalle(ProductoResponse producto, List<ProductoResponse> variantes, List<Foto> imagenes) {}
  @Transactional(readOnly=true)
@@ -51,7 +49,7 @@ public class ProductoPresentacionService {
    if(tipo==null)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Selecciona una imagen JPG, PNG o WebP válida.");
    if(!tipo.equals("image/webp") && javax.imageio.ImageIO.read(new ByteArrayInputStream(bytes))==null)throw new IOException();
    String nombre=UUID.randomUUID()+(tipo.equals("image/png")?".png":tipo.equals("image/webp")?".webp":".jpg");
-   Files.createDirectories(directorio);Files.write(directorio.resolve(nombre),bytes);
+   almacenamiento.guardar(nombre,bytes,tipo);
    TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization(){@Override public void afterCompletion(int status){if(status!=STATUS_COMMITTED)borrarArchivo(nombre);}});
    ProductoImagen imagen=new ProductoImagen();imagen.setProducto(producto);imagen.setArchivo(nombre);imagen.setContentType(tipo);
    return foto(id,imagenes.save(imagen));
@@ -61,7 +59,7 @@ public class ProductoPresentacionService {
  public ProductoService.ImagenProducto leer(Long productoId,Long imagenId) {
   servicio.obtener(productoId);
   ProductoImagen imagen=buscar(productoId,imagenId);
-  try{return new ProductoService.ImagenProducto(Files.readAllBytes(directorio.resolve(Path.of(imagen.getArchivo()).getFileName())),MediaType.parseMediaType(imagen.getContentType()));}
+  try{return new ProductoService.ImagenProducto(almacenamiento.leer(imagen.getArchivo()),MediaType.parseMediaType(imagen.getContentType()));}
   catch(IOException ex){throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Imagen no disponible.");}
  }
  public void eliminar(Long productoId,Long imagenId){
@@ -69,7 +67,7 @@ public class ProductoPresentacionService {
   TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization(){@Override public void afterCommit(){borrarArchivo(archivo);}});
  }
  private ProductoImagen buscar(Long productoId,Long imagenId){return imagenes.findByIdAndProductoId(imagenId,productoId).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND));}
- private void borrarArchivo(String nombre){try{Files.deleteIfExists(directorio.resolve(Path.of(nombre).getFileName()));}catch(IOException ignored){}}
+ private void borrarArchivo(String nombre){try{almacenamiento.eliminar(nombre);}catch(IOException ignored){}}
  private String tipo(byte[] b){
   if(b.length>=8 && b[0]==(byte)0x89 && b[1]==0x50 && b[2]==0x4e && b[3]==0x47 && b[4]==13 && b[5]==10 && b[6]==26 && b[7]==10)return "image/png";
   if(b.length>=4 && b[0]==(byte)0xff && b[1]==(byte)0xd8 && b[2]==(byte)0xff)return "image/jpeg";
