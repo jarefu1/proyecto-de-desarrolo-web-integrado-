@@ -1,0 +1,276 @@
+MHM STORE - EXPLICACION COMPLETA DEL DESPLIEGUE EN RAILWAY
+Fecha: 2 de diciembre de 2026
+
+1. RESUMEN DEL SISTEMA
+
+MHM Store es una aplicación web para vender y administrar mochilas.
+El frontend está hecho con Angular y el backend con Spring Boot (Java 17).
+El backend usa MySQL para los datos y un bucket privado compatible con S3
+para guardar las imágenes de los productos. Railway aloja los cuatro
+componentes en el mismo proyecto:
+
+  Navegador -> Angular/Nginx -> API Spring Boot -> MySQL
+                                      |
+                                      -> bucket privado Imagenes
+
+El frontend y la API tienen dominios HTTPS públicos. MySQL y el bucket no
+necesitan un dominio público. Las contraseñas y claves se guardan como
+variables de Railway y nunca en archivos del repositorio.
+
+Frontend:
+https://marvelous-amazement-production-ea103716.up.railway.app/
+
+API:
+https://proyecto-de-desarrolo-web-integrado-production.up.railway.app/
+
+Swagger UI:
+https://proyecto-de-desarrolo-web-integrado-production.up.railway.app/swagger-ui/index.html
+
+Documento OpenAPI:
+https://proyecto-de-desarrolo-web-integrado-production.up.railway.app/v3/api-docs
+
+2. PREPARACION DEL CODIGO Y CONTROL DE VERSIONES
+
+Se trabajó en ramas de Git y los cambios se integraron mediante pull requests
+a main. Los commits separaron la preparación del backend, la corrección de
+HTTPS en Swagger, el almacenamiento de imágenes, el despliegue del frontend
+y la gestión de almacenes desde Angular. Railway toma el código del
+repositorio de GitHub y construye cada servicio desde la rama configurada.
+
+Hay dos Dockerfiles distintos porque el repositorio contiene dos aplicaciones:
+
+  /Dockerfile           -> API Spring Boot, directorio raíz /.
+  /frontend/Dockerfile  -> Angular, directorio raíz /frontend.
+
+Configurar mal Root Directory puede hacer que Railway construya el servicio
+equivocado. Para la API se usa / y para el frontend se usa /frontend.
+
+3. PARTE 1: MYSQL
+
+Se creó el servicio MySQL en Railway. Railway generó variables como
+MYSQLHOST, MYSQLPORT, MYSQLDATABASE, MYSQLUSER y MYSQLPASSWORD. La base
+no se expuso públicamente; el backend la usa dentro del proyecto.
+
+En el servicio de la API se pusieron referencias a MySQL:
+
+  DB_URL      = jdbc:mysql://${{MySQL.MYSQLHOST}}:${{MySQL.MYSQLPORT}}/${{MySQL.MYSQLDATABASE}}
+  DB_USERNAME = ${{MySQL.MYSQLUSER}}
+  DB_PASSWORD = ${{MySQL.MYSQLPASSWORD}}
+
+Si el servicio tiene otro nombre, la palabra MySQL de las referencias cambia
+por el nombre real. Estas variables no se deben pegar en el frontend.
+
+Archivos relacionados:
+
+  src/main/resources/application.properties:
+    Lee DB_URL, DB_USERNAME y DB_PASSWORD y configura el origen de datos.
+    spring.jpa.hibernate.ddl-auto=validate comprueba la estructura.
+    spring.flyway.baseline-on-migrate=true y baseline-version=0 ayudan a
+    integrar Flyway en bases existentes.
+
+  src/main/resources/db/migration/V1__initial_schema.sql ... V5__product_details_and_gallery.sql:
+    Son las migraciones versionadas. Crean y amplían tablas de usuarios,
+    permisos, productos, almacenes, categorías, carritos, pedidos,
+    reportes, pagos simulados y galería. Flyway las ejecuta al iniciar
+    la aplicación. No hubo que crear las tablas a mano.
+
+Comprobación realizada: Railway mostró MySQL activo y se vieron las tablas
+incluyendo almacenes, productos, usuarios, pedidos y flyway_schema_history.
+
+4. PARTE 2: API SPRING BOOT
+
+Se creó un servicio desde el mismo repositorio con Root Directory /.
+El Dockerfile de la raíz usa dos etapas: Maven 3.9.9 con Java 17 descarga
+dependencias y empaqueta el JAR; una imagen Java 17 JRE más pequeña ejecuta
+/app/app.jar. El comando de Maven usa -DskipTests para construir la imagen;
+las pruebas se ejecutan por separado. EXPOSE 8080 documenta el puerto.
+
+Archivo / .dockerignore:
+  Excluye .git, .github, frontend, target, output, uploads, ZIP y otros
+  archivos innecesarios del contexto de construcción de la API.
+
+Archivo src/main/resources/application.properties:
+  server.port=${PORT:8080} permite escuchar en el puerto suministrado por
+  Railway y usa 8080 por defecto para desarrollo.
+  server.forward-headers-strategy=native acepta el protocolo HTTPS que
+  informa el proxy. Esto corrigió las URL http incorrectas de Swagger.
+  JWT_SECRET_BASE64 proporciona el secreto de firma del JWT.
+  BOOTSTRAP_ADMIN_EMAIL y BOOTSTRAP_ADMIN_PASSWORD crean la cuenta inicial
+  de administración; el valor de la contraseña no debe publicarse.
+  CORS_ALLOWED_ORIGINS controla qué sitios pueden llamar a la API desde
+  un navegador. Por defecto se admiten sólo los orígenes locales.
+  spring.servlet.multipart.max-file-size=5MB limita las fotos.
+
+Se generó un JWT_SECRET_BASE64 aleatorio y se puso en Variables de Railway.
+El valor divulgado en una conversación anterior debe considerarse expuesto;
+en producción se debe usar una clave nueva que no esté publicada.
+También se configuraron el correo y la contraseña del administrador, sin
+guardarlos en Git. Railway construyó y ejecutó la API.
+
+Comprobaciones realizadas: /v3/api-docs abrió; Swagger UI cargó; después
+de corregir forwarded headers, el login del administrador respondió 200
+con rol ADMIN y permisos. No se debe incluir el token en capturas.
+
+5. IMAGENES DE PRODUCTOS
+
+Originalmente, guardar una foto en el sistema de archivos del contenedor
+implicaba perderla cuando Railway reemplazara ese contenedor. Se creó un
+bucket privado de Railway llamado Imagenes, compatible con el protocolo S3.
+
+Variables del servicio de la API (referencias al bucket):
+
+  IMAGE_BUCKET_NAME       = ${{Imagenes.BUCKET}}
+  IMAGE_BUCKET_ENDPOINT   = ${{Imagenes.ENDPOINT}}
+  IMAGE_BUCKET_REGION     = ${{Imagenes.REGION}}
+  IMAGE_BUCKET_ACCESS_KEY = ${{Imagenes.ACCESS_KEY_ID}}
+  IMAGE_BUCKET_SECRET_KEY = ${{Imagenes.SECRET_ACCESS_KEY}}
+
+Archivos relacionados:
+
+  pom.xml:
+    Incluye el SDK AWS S3 para comunicarse con el bucket.
+
+  src/main/java/com/mhmstore/api/service/ProductoImagenStorage.java:
+    Guarda, lee y elimina los bytes mediante S3 cuando está configurado el
+    bucket. En desarrollo sin bucket usa uploads/productos localmente.
+
+  ProductoServiceImpl.java y ProductoPresentacionService.java:
+    Utilizan ProductoImagenStorage para foto principal y galería.
+
+  ProductoImagen.java y su repositorio:
+    MySQL conserva los metadatos y nombres de las imágenes. El archivo
+    binario reside en el bucket. La API entrega la imagen al navegador
+    mediante sus endpoints de productos.
+
+El usuario confirmó que pudo cargar una imagen desde la web. Falta dejar
+evidencia de que continúa visible después de redesplegar la API; esta
+comprobación no debe describirse como realizada hasta repetirla.
+
+6. PARTE 3: ANGULAR EN RAILWAY
+
+Se creó otro servicio de Railway desde GitHub, conectado a main, con
+Root Directory /frontend. El Dockerfile de frontend también tiene dos
+etapas: Node 24 instala dependencias con npm ci y compila con npm run build;
+Nginx 1.28 sirve los archivos producidos en dist/frontend/browser.
+
+Archivos relacionados:
+
+  frontend/Dockerfile:
+    Define la compilación y la imagen final de Nginx. Escucha en 8080.
+
+  frontend/.dockerignore:
+    Evita enviar node_modules, dist y .angular a la compilación.
+
+  frontend/nginx.conf:
+    Sirve el frontend en el puerto 8080. Si se recarga una ruta interna
+    como /inventario, responde con index.html para que Angular la gestione.
+    No guarda config.js en caché.
+
+  frontend/config.js.template y frontend/docker-entrypoint-config.sh:
+    Al iniciar el contenedor, envsubst escribe /config.js con MHM_API_BASE.
+    La variable es obligatoria para el despliegue; cambiar la URL no exige
+    modificar el código Angular.
+
+  frontend/public/config.js:
+    Valor predeterminado para desarrollo local: http://localhost:8080/api/v1.
+    En Railway se reemplaza al arrancar el contenedor.
+
+  frontend/src/index.html:
+    Carga /config.js antes de ejecutar Angular.
+
+  frontend/src/app/config/api.config.ts:
+    Obtiene globalThis.MHM_API_BASE; si no está definido usa la URL local.
+
+  frontend/src/app/services/auth.service.ts:
+    Muestra un aviso de conexión usando la dirección de la API configurada.
+
+En Variables del frontend:
+
+  MHM_API_BASE =
+  https://proyecto-de-desarrolo-web-integrado-production.up.railway.app/api/v1
+
+Se generó un dominio público HTTPS para el frontend en el puerto 8080.
+Al principio la página abría pero el registro mostraba "Sin conexión a la
+API". El motivo fue CORS: el backend sólo permitía localhost. Se añadió
+en las Variables de la API el origen HTTPS exacto, sin barra al final:
+
+  CORS_ALLOWED_ORIGINS =
+  https://marvelous-amazement-production-ea103716.up.railway.app,http://localhost:4200,http://127.0.0.1:4200
+
+Después de aplicar y desplegar la API, el usuario confirmó que la web
+funcionaba. CORS permite la llamada del navegador; la autenticación y los
+permisos siguen siendo responsabilidad del backend.
+
+Se detectó además que el formulario de nueva mochila exigía almacén pero
+no permitía crear uno. Se añadió "Gestión de almacenes" en Inventario;
+ahora un administrador crea nombre y ubicación, luego selecciona el
+almacén y una categoría para registrar la mochila.
+
+7. PARTE 4: INTEGRACION, PRUEBAS Y DOCUMENTACION
+
+Recorrido de demostración propuesto:
+  1) Abrir frontend y recargar una ruta interna.
+  2) Iniciar sesión como administrador.
+  3) Crear categoría y almacén.
+  4) Crear producto con foto; consultar el catálogo y el bucket.
+  5) Registrar cliente; agregar producto al carrito, crear pedido y usar
+     pago simulado; comprobar que el stock se descuenta una sola vez.
+  6) Consultar reportes con una cuenta autorizada. Confirmar que un
+     cliente sin permiso recibe aviso y conserva sesión para sus pedidos.
+  7) Redesplegar API y comprobar que la imagen sigue disponible.
+
+Documentos y pruebas:
+
+  README.md:
+    Explica arquitectura, ejecución local, endpoints y enlaces de la demo.
+
+  doc/RAILWAY_BACKEND.md:
+    Instrucciones de MySQL, API, variables y bucket.
+
+  doc/RAILWAY_FRONTEND_FINAL.md:
+    Pasos del frontend, CORS y lista de comprobaciones de extremo a extremo.
+
+  postman/MHM_Store_Semana18.postman_collection.json y postman/SEMANA18.md:
+    Colección de login, registro, carrito, pedido, pago simulado, descuento
+    de stock y reportes; también respuestas de error esperadas.
+
+  .github/workflows/semana18-postman.yml:
+    Workflow de pruebas: en un runner de GitHub Actions crea MySQL de
+    pruebas, inicia la API local, instala Newman, ejecuta la colección
+    y publica newman-resumen.txt y newman-junit.xml como artifact.
+    El usuario compartió una ejecución Success. Este workflow comprueba
+    la colección en un entorno de CI; no es el mecanismo que despliega
+    la aplicación en Railway.
+
+  src/test/java/...:
+    Incluye pruebas unitarias y de integración de seguridad, validaciones,
+    productos, inventario, pedidos y reportes. El test de almacenamiento
+    verifica el modo local; no sustituye la prueba del bucket real.
+
+Evidencia confirmada en la conversación:
+  - MySQL activo con tablas creadas.
+  - API con OpenAPI accesible y login ADMIN 200.
+  - GitHub Actions de Postman en estado Success.
+  - Frontend público abre y funciona tras corregir CORS.
+  - Se pudo crear un almacén y cargar una mochila con imagen.
+
+Pendiente de comprobar explícitamente en producción:
+  - Foto visible después de redesplegar la API.
+  - Compra completa y reporte con capturas en el entorno público.
+
+8. SEGURIDAD Y MANTENIMIENTO
+
+No incluir en el TXT, README, capturas o Git: contraseña del administrador,
+JWT_SECRET_BASE64, claves del bucket ni tokens de sesión. Para cambiar una
+credencial, editar Variables en Railway y aplicar el despliegue. Si se cambia
+el dominio del frontend, actualizar CORS_ALLOWED_ORIGINS en la API. Si se
+cambia el dominio de la API, actualizar MHM_API_BASE en el frontend.
+
+Railway reconstruye los servicios desde el repositorio y la rama conectada.
+MySQL y el bucket conservan datos fuera de los contenedores de la API y
+Nginx. Antes de una presentación, revisar Deployments y logs de los dos
+servicios públicos, iniciar sesión y preparar capturas sin información
+secreta. El pago simulado no procesa dinero real.
+
+Repositorio:
+https://github.com/jarefu1/proyecto-de-desarrolo-web-integrado-
