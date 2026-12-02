@@ -6,8 +6,8 @@ El sistema se despliega en Railway como cuatro componentes: frontend Angular
 servido por Nginx, API Spring Boot, MySQL privado y bucket privado `Imagenes`.
 La API pública está en
 https://proyecto-de-desarrolo-web-integrado-production.up.railway.app/ y su
-documentación en `/swagger-ui/index.html`. El dominio público de Angular se
-añadirá aquí después de crearlo.
+documentación en `/swagger-ui/index.html`. El frontend está en
+https://marvelous-amazement-production-ea103716.up.railway.app/.
 
 La guía de despliegue y comprobación del frontend está en
 [`doc/RAILWAY_FRONTEND_FINAL.md`](doc/RAILWAY_FRONTEND_FINAL.md); la de base de

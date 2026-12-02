@@ -33,6 +33,28 @@ export class InventarioPage implements OnInit {
   readonly categoriasAdmin = signal<import('../../services/productos.service').CategoriaInventario[]>([]);
   readonly disponibilidad = signal(''); readonly nombreCategoria = signal('');
   readonly categoriaEditando = signal<number | null>(null); readonly categoriaOcupada = signal(false);
+  readonly nombreAlmacen = signal('');
+  readonly ubicacionAlmacen = signal('');
+  readonly almacenOcupado = signal(false);
+  guardarAlmacen(): void {
+    const nombre = this.nombreAlmacen().trim();
+    const ubicacion = this.ubicacionAlmacen().trim();
+    if (!nombre || !ubicacion || this.almacenOcupado()) return;
+    this.almacenOcupado.set(true);
+    this.mensajeError.set('');
+    this.prods.crearAlmacen(nombre, ubicacion).subscribe({
+      next: () => {
+        this.almacenOcupado.set(false);
+        this.nombreAlmacen.set('');
+        this.ubicacionAlmacen.set('');
+        this.mensajeExito.set('Almacén creado. Ya puedes seleccionarlo al añadir una mochila.');
+      },
+      error: (error) => {
+        this.almacenOcupado.set(false);
+        this.mensajeError.set(this.auth.mensajeError(error));
+      }
+    });
+  }
   valor(e: Event): string { return (e.target as HTMLInputElement).value; }
   estadoStock(p: Producto): string { return p.cantidad === 0 ? 'Agotado' : p.cantidad <= p.stockMinimo ? 'Stock bajo' : 'Disponible'; }
   actualizarIndicadores(): void {
