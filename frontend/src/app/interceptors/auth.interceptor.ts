@@ -18,8 +18,8 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(modifiedReq).pipe(
     catchError((error: HttpErrorResponse) => {
-      if (error.status === 401) {
-        authService.cerrarSesion();
+      if (error.status === 401 && token && authService.token() === token) {
+        authService.cerrarSesion('Tu sesión venció. Inicia sesión nuevamente.');
       }
       return throwError(() => error);
     })
