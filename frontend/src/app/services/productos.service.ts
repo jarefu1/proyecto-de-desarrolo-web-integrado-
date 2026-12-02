@@ -146,7 +146,15 @@ export class ProductosService {
   }
 
   quitarDelCatalogo(id: number): Observable<Producto> {
-    return this.http.patch<Producto>(`${this.url}/${id}`, { activo: false }).pipe(
+    return this.cambiarPublicacion(id, false);
+  }
+
+  agregarAlCatalogo(id: number): Observable<Producto> {
+    return this.cambiarPublicacion(id, true);
+  }
+
+  private cambiarPublicacion(id: number, activo: boolean): Observable<Producto> {
+    return this.http.patch<Producto>(`${this.url}/${id}`, { activo }).pipe(
       tap((actualizado) =>
         this._productos.update((actual) => actual.map((p) => p.id === id ? actualizado : p))
       )

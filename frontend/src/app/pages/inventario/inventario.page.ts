@@ -227,6 +227,20 @@ export class InventarioPage implements OnInit {
     });
   }
 
+  agregarAlCatalogo(p: Producto): void {
+    if (p.activo) return;
+
+    this.mensajeError.set('');
+    this.prods.agregarAlCatalogo(p.id).subscribe({
+      next: () => {
+        this.mensajeExito.set('Mochila agregada de nuevo al catálogo.');
+        this.actualizarIndicadores();
+        setTimeout(() => this.mensajeExito.set(''), 3000);
+      },
+      error: (err) => this.mensajeError.set(this.auth.mensajeError(err))
+    });
+  }
+
   ajustarStock(p: Producto, tipo: 'entrada' | 'salida'): void {
     this.prods.ajustarStock(p.id, tipo, 1).subscribe({
       next: () => {
