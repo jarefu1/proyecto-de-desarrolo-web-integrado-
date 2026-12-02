@@ -1,0 +1,10 @@
+.git
+.github
+.mvn
+frontend
+target
+output
+uploads
+tmp
+*.zip
+*.md
