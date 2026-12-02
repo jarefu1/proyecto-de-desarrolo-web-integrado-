@@ -1,6 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Router } from '@angular/router';
 import { CarritoPedidoService } from '../../services/carrito-pedido.service';
 import { ProductosService } from '../../services/productos.service';
 import { AuthService } from '../../services/auth.service';
@@ -341,6 +342,7 @@ export class ReportesPage implements OnInit {
   protected readonly productosService = inject(ProductosService);
   private readonly auth = inject(AuthService);
   private readonly http = inject(HttpClient);
+  private readonly router = inject(Router);
 
   readonly cargando = signal(false);
   readonly generando = signal(false);
@@ -504,7 +506,15 @@ export class ReportesPage implements OnInit {
 
     this.reportesService.listarReportes().subscribe({
       next: () => this.cargando.set(false),
-      error: () => this.cargando.set(false)
+      error: (error: unknown) => {
+        this.cargando.set(false);
+        if (error instanceof HttpErrorResponse && error.status === 403) {
+          this.auth.mostrarAvisoAcceso('No tienes permiso para ver Reportes. Puedes consultar tus pedidos.');
+          this.router.navigate(['/pedidos']);
+        } else {
+          this.mensajeError.set(this.auth.mensajeError(error));
+        }
+      }
     });
   }
 
