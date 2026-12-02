@@ -1,0 +1,1 @@
+globalThis.MHM_API_BASE = '${MHM_API_BASE}';
