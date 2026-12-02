@@ -48,6 +48,12 @@ export class ProductosService {
     });
   }
 
+  crearAlmacen(nombre: string, ubicacion: string): Observable<Almacen> {
+    return this.http.post<Almacen>(this.almUrl, { nombre, ubicacion }).pipe(
+      tap((almacen) => this._almacenes.update((actuales) => [...actuales, almacen]))
+    );
+  }
+
   cargarPagina(
     page: number,
     stockBajo = false,

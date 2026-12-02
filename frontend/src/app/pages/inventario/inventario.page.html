@@ -33,6 +33,20 @@
             <div><span><b>{{ cat.nombre }}</b> · {{ cat.productos }} productos</span><button class="btn" (click)="categoriaEditando.set(cat.id); nombreCategoria.set(cat.nombre)">Editar</button><button class="btn danger" [disabled]="cat.productos > 0 || categoriaOcupada()" title="Solo se pueden eliminar categorías sin productos" (click)="eliminarCategoria(cat.id, cat.nombre)">Eliminar</button></div>
           }</div>
         </details>
+        <details class="category-management"><summary>Gestión de almacenes</summary>
+          <form (submit)="$event.preventDefault(); guardarAlmacen()" class="category-editor">
+            <label>Nombre <input required maxlength="80" [value]="nombreAlmacen()" (input)="nombreAlmacen.set(valor($event))" placeholder="Almacén principal" /></label>
+            <label>Ubicación <input required maxlength="150" [value]="ubicacionAlmacen()" (input)="ubicacionAlmacen.set(valor($event))" placeholder="Lima" /></label>
+            <button type="submit" class="btn btn-primary" [disabled]="!nombreAlmacen().trim() || !ubicacionAlmacen().trim() || almacenOcupado()">{{ almacenOcupado() ? 'Guardando...' : 'Agregar almacén' }}</button>
+          </form>
+          <div class="category-list">
+            @for (alm of prods.almacenes(); track alm.id) {
+              <div><span><b>{{ alm.nombre }}</b> · {{ alm.ubicacion }}</span></div>
+            } @empty {
+              <p>Aún no hay almacenes. Crea uno para registrar mochilas.</p>
+            }
+          </div>
+        </details>
       }
       <nav class="category-pills" aria-label="Filtrar mochilas por categoría">
         <button (click)="seleccionarCategoria(null)" [class.selected]="categoriaSeleccionada() === null">Todas</button>
